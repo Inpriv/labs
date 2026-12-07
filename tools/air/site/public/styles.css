@@ -69,7 +69,11 @@
 
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-padding-top: calc(var(--nav-h) + 20px); -webkit-text-size-adjust: 100%; }
+html {
+  scroll-padding-top: calc(var(--nav-h) + 20px);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
 body {
@@ -91,6 +95,11 @@ button:disabled { cursor: not-allowed; }
 ::selection { background: var(--accent-soft); }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+/* Pointer/touch focus keeps its own visual state; only keyboard focus shows a ring. */
+:focus:not(:focus-visible) { outline: none; }
+
+/* Buttons and links shouldn't flash or select text when tapped or held. */
+button, .btn, .icon-btn, .copy, .tool, .step-btn, .nav-links a, .brand, .skip { -webkit-user-select: none; user-select: none; }
 
 code {
   font: 500 0.86em/1.35 var(--mono);
