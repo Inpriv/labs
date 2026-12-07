@@ -12,6 +12,7 @@ const EXPERIMENTS = [
     tagline: "Wi-Fi 802.11 frame injector & PMF/WPA3 resilience auditor",
     repo: "https://github.com/Inpriv/labs/tree/main/tools/air",
     docs: "https://github.com/Inpriv/labs/blob/main/tools/air/README.md",
+    site: "https://air.inpriv.xyz",
     status: "experimental",
     description:
       "Interactive Python CLI for authorized 802.11 deauthentication testing. " +
@@ -62,6 +63,8 @@ function renderExperiment(exp) {
         <a href="${escape(exp.repo)}">Source</a>
         &middot;
         <a href="${escape(exp.docs)}">Docs</a>
+        ${exp.site ? `&middot;
+        <a href="${escape(exp.site)}">Website</a>` : ""}
       </p>
 
       <p class="legal">${escape(exp.legal)}</p>

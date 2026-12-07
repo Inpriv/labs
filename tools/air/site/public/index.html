@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en" data-theme="light" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>air — Wi-Fi deauthentication and WPA3 resilience testing · Inpriv Labs</title>
+<meta name="description" content="air is a command-line tool that tests whether a Wi-Fi network enforces protected management frames. It scans for access points and clients, sends deauthentication frames to a network you choose, and restores your adapter afterwards. Linux, Python 3.9+, MIT.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ebe9e4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0c0b" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="air — Wi-Fi deauthentication and WPA3 resilience testing">
+<meta property="og:description" content="A command-line tool that tests whether a Wi-Fi network enforces protected management frames. For networks you own or have permission to test.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/ibm-plex-sans-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="styles.css">
+<script>
+  // Resolve the theme before first paint. A stored choice wins, otherwise follow the OS.
+  (function () {
+    var root = document.documentElement;
+    root.classList.replace('no-js', 'js');
+    var theme = 'light';
+    try {
+      var stored = localStorage.getItem('air-theme');
+      theme = stored ? stored : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    } catch (e) {}
+    root.dataset.theme = theme === 'dark' ? 'dark' : 'light';
+  })();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7.5 5.5h3.5v13H7.5zM13 5.5h3.5v13H13z"/></symbol>
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4.5v5h5"/></symbol>
+  <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol>
+</svg>
+
+<header class="nav" id="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="#top" aria-label="air, back to top">
+      <span class="brand-name">air</span>
+    </a>
+    <nav class="nav-links" id="nav-links" aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#result">Results</a>
+      <a href="#install">Install</a>
+      <a href="#usage">Usage</a>
+      <a href="#options">Options</a>
+      <span class="nav-indicator" aria-hidden="true"></span>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn btn-ghost btn-sm" href="https://github.com/Inpriv/labs/tree/main/tools/air"><span class="btn-label-nav">GitHub</span><svg class="icon fill" aria-hidden="true"><use href="#i-github"/></svg></a>
+      <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch theme">
+        <svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+        <svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+      </button>
+      <button class="icon-btn menu-btn" id="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">
+        <svg class="icon icon-menu" aria-hidden="true"><use href="#i-menu"/></svg>
+        <svg class="icon icon-close" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ============================== Hero ============================== -->
+  <section class="hero" id="top" aria-labelledby="hero-title">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <pre class="logo" style="--i:0" aria-hidden="true">     .--.  .-..----.
+    / {} \ | || {}  }
+   /  /\  \| || .-. \
+   `-'  `-'`-'`-' `-'
+   air.inpriv.xyz</pre>
+        <h1 class="display" style="--i:1" id="hero-title"><span class="nb">Wi-Fi</span> deauthentication testing from the command line.</h1>
+        <p class="lede" style="--i:2">air scans for nearby access points and their clients, then sends deauthentication frames to the network you choose. If a client disconnects, that network is not enforcing protected management frames.</p>
+
+        <div class="quickstart" style="--i:3">
+          <div class="quickstart-head">
+            <span class="quickstart-label">Install</span>
+            <button class="copy" type="button" data-copy="quickstart" aria-label="Copy the install commands">
+              <svg class="icon icon-copy" aria-hidden="true"><use href="#i-copy"/></svg>
+              <svg class="icon icon-check" aria-hidden="true"><use href="#i-check"/></svg>
+              <span>Copy</span>
+            </button>
+          </div>
+          <pre class="quickstart-code" id="quickstart" data-copy-text="git clone https://github.com/Inpriv/labs
+cd labs/tools/air
+sudo ./install.sh"><span class="p">$</span> git clone https://github.com/Inpriv/labs
+<span class="p">$</span> cd labs/tools/air
+<span class="p">$</span> sudo ./install.sh</pre>
+        </div>
+
+        <p class="hero-links" style="--i:4">
+          <a class="text-link" href="#install">Installation guide <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a class="text-link" href="https://github.com/Inpriv/labs/tree/main/tools/air">Source on GitHub <svg class="icon" aria-hidden="true"><use href="#i-ext"/></svg></a>
+        </p>
+        <p class="hero-meta" style="--i:5">Runs on Linux. Needs Python 3.9 or newer, root, and a wireless adapter that supports monitor mode.</p>
+      </div>
+
+      <div class="hero-demo" style="--i:2">
+        <div class="term term-fit term-hero">
+          <div class="term-bar">
+            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="term-title">air · interactive session</span>
+            <div class="term-tools">
+              <button class="tool" type="button" id="demo-replay">
+                <svg class="icon" aria-hidden="true"><use href="#i-replay"/></svg><span>Replay</span>
+              </button>
+              <button class="tool" type="button" id="demo-toggle" aria-pressed="false">
+                <svg class="icon icon-pause fill" aria-hidden="true"><use href="#i-pause"/></svg>
+                <svg class="icon icon-play fill" aria-hidden="true"><use href="#i-play"/></svg>
+                <span class="tool-label-pause">Pause</span><span class="tool-label-play">Play</span>
+              </button>
+            </div>
+          </div>
+          <pre class="term-body" id="hero-term" aria-hidden="true"></pre>
+        </div>
+        <p class="demo-note">A sample session. The networks in it are invented.</p>
+        <p class="sr-only">The demo replays a sample air session: the authorization prompt, interface selection, monitor mode, an access point scan, a client scan, a broadcast deauth that sends 40 frames, and the cleanup that restores the adapter.</p>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <aside class="notice" aria-labelledby="notice-title">
+        <div>
+          <p class="notice-title" id="notice-title">Authorized use only</p>
+          <p>Sending deauthentication frames to a network you do not own, or have not been given written permission to test, is illegal in most jurisdictions. air asks you to confirm this before it sends anything.</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============================== How it works ============================== -->
+  <section class="section" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <h2 class="h2" id="how-title">How it works</h2>
+        <p class="section-lede">A session has seven steps. Select a step to see the output it produces. The networks in the examples are invented.</p>
+      </header>
+
+      <div class="walk">
+        <ol class="steps" id="steps">
+          <li class="step" data-step="1">
+            <span class="step-n" aria-hidden="true">1</span>
+            <div class="step-body">
+              <h3><button class="step-btn" type="button" aria-pressed="true">Authorization check</button></h3>
+              <p>air starts by printing a disclaimer and asks you to type <code>yes</code>. This confirms that you own the network or have permission to test it. Any other answer exits the program.</p>
+            </div>
+          </li>
+          <li class="step" data-step="2">
+            <span class="step-n" aria-hidden="true">2</span>
+            <div class="step-body">
+              <h3><button class="step-btn" type="button" aria-pressed="false">Select an interface</button></h3>
+              <p>Next, air lists the wireless adapters on your machine and marks the ones that support monitor mode. Pick one, or pass its name with <code>-i</code> to skip this prompt.</p>
+            </div>
+          </li>
+          <li class="step" data-step="3">
+            <span class="step-n" aria-hidden="true">3</span>
+            <div class="step-body">
+              <h3><button class="step-btn" type="button" aria-pressed="false">Enable monitor mode</button></h3>
+              <p>air runs <code>airmon-ng</code> to create a monitor interface such as <code>wlan0mon</code>. If <code>airmon-ng</code> is not installed, it falls back to <code>iw</code> and checks that the adapter actually switched.</p>
+            </div>
+          </li>
+          <li class="step" data-step="4">
+            <span class="step-n" aria-hidden="true">4</span>
+            <div class="step-body">
+              <h3><button class="step-btn" type="button" aria-pressed="false">Scan for access points</button></h3>
+              <p>The adapter hops through 38 channels on the 2.4 and 5 GHz bands and listens for beacons and probe responses. Nothing is transmitted during the scan. After 20 seconds, air lists the networks it found with their channel, security and signal strength. Use <code>--scan-time</code> to change the duration.</p>
+            </div>
+          </li>
+          <li class="step" data-step="5">
+            <span class="step-n" aria-hidden="true">5</span>
+            <div class="step-body">
+              <h3><button class="step-btn" type="button" aria-pressed="false">Find clients</button></h3>
+              <p>air switches to the selected network's channel and watches its traffic for 15 seconds. Each client it sees is listed with its MAC address, its IP address if one was visible, and the vendor of its network card.</p>
+            </div>
+          </li>
+          <li class="step" data-step="6">
+            <span class="step-n" aria-hidden="true">6</span>
+            <div class="step-body">
+              <h3><button class="step-btn" type="button" aria-pressed="false">Send deauthentication frames</button></h3>
+              <p>Choose a client from the list, or type <code>b</code> to target all of them. air then sends forged deauthentication frames every 0.1 seconds until you stop it with Ctrl+C. Add <code>--disassoc</code> to send disassociation frames as well.</p>
+            </div>
+          </li>
+          <li class="step" data-step="7">
+            <span class="step-n" aria-hidden="true">7</span>
+            <div class="step-body">
+              <h3><button class="step-btn" type="button" aria-pressed="false">Restore the adapter</button></h3>
+              <p>When air exits, for any reason, it switches the adapter back to managed mode and reconnects it to NetworkManager.</p>
+            </div>
+          </li>
+        </ol>
+
+        <div class="walk-panel">
+          <div class="term term-fit term-walk">
+            <div class="term-bar">
+              <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="term-title" id="walk-title">air · step 1 of 7</span>
+            </div>
+            <div class="panes" id="panes"></div>
+          </div>
+          <p class="walk-hint" id="walk-hint" hidden>Hover a column to highlight it.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== Results ============================== -->
+  <section class="section section-line" id="result" aria-labelledby="result-title">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <h2 class="h2" id="result-title">What the result means</h2>
+        <p class="section-lede">WPA3 requires protected management frames, or PMF. When PMF is in use, the access point and the client ignore management frames that were not signed with their session key. A forged deauthentication frame is dropped and the connection stays up.</p>
+        <p class="section-lede">The scan only tells you what a network advertises. Whether management frames are actually protected depends on the access point's settings and on each client, so it has to be tested.</p>
+      </header>
+
+      <div class="outcomes">
+        <article class="outcome reveal">
+          <svg class="outcome-svg" viewBox="0 0 400 176" role="img" aria-label="A forged deauthentication frame from air reaches the client, and its connection to the access point breaks.">
+            <defs><marker id="ah-bad" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1l7 4-7 4z"/></marker></defs>
+            <g class="g-node">
+              <rect x="16" y="68" width="88" height="40" rx="7"/>
+              <rect x="296" y="8" width="88" height="44" rx="7"/>
+              <rect x="296" y="124" width="88" height="44" rx="7"/>
+            </g>
+            <g class="g-text">
+              <text x="60" y="92" text-anchor="middle" class="t-name">air</text>
+              <text x="60" y="128" text-anchor="middle" class="t-sub">wlan0mon</text>
+              <text x="340" y="26" text-anchor="middle" class="t-name">Access point</text>
+              <text x="340" y="42" text-anchor="middle" class="t-sub">AC:86:74:1E:09:5D</text>
+              <text x="340" y="142" text-anchor="middle" class="t-name">Client</text>
+              <text x="340" y="158" text-anchor="middle" class="t-sub">192.168.10.23</text>
+            </g>
+            <g class="g-bad">
+              <path d="M340 52v16M340 108v16"/>
+              <path d="M334.5 82.5l11 11M345.5 82.5l-11 11"/>
+              <path class="dashed" d="M104 88C168 88 206 146 286 146" marker-end="url(#ah-bad)"/>
+              <text x="200" y="62" text-anchor="middle" class="t-tag">forged deauthentication</text>
+              <text x="200" y="76" text-anchor="middle" class="t-tag">frame</text>
+            </g>
+          </svg>
+          <h3>Clients disconnect</h3>
+          <p>PMF is not being enforced for that client. It trusted a deauthentication frame that anyone nearby with a radio could have sent. On the access point, switch to WPA3-only mode, or set management frame protection to required if you use WPA2/WPA3 transition mode, then run the test again.</p>
+        </article>
+
+        <article class="outcome reveal">
+          <svg class="outcome-svg" viewBox="0 0 400 176" role="img" aria-label="A forged deauthentication frame from air is dropped before it reaches the client, which stays connected to the access point.">
+            <defs><marker id="ah-bad2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1l7 4-7 4z"/></marker></defs>
+            <g class="g-node">
+              <rect x="16" y="68" width="88" height="40" rx="7"/>
+              <rect x="296" y="8" width="88" height="44" rx="7"/>
+              <rect x="296" y="124" width="88" height="44" rx="7"/>
+            </g>
+            <g class="g-text">
+              <text x="60" y="92" text-anchor="middle" class="t-name">air</text>
+              <text x="60" y="128" text-anchor="middle" class="t-sub">wlan0mon</text>
+              <text x="340" y="26" text-anchor="middle" class="t-name">Access point</text>
+              <text x="340" y="42" text-anchor="middle" class="t-sub">AC:86:74:1E:09:5D</text>
+              <text x="340" y="142" text-anchor="middle" class="t-name">Client</text>
+              <text x="340" y="158" text-anchor="middle" class="t-sub">192.168.10.23</text>
+            </g>
+            <g class="g-good">
+              <path d="M340 52v68"/>
+              <circle cx="340" cy="86" r="13" class="fill-node"/>
+              <path d="M336 86v-3.5a4 4 0 0 1 8 0V86M335 86h10v7h-10z"/>
+            </g>
+            <g class="g-bad">
+              <path class="dashed" d="M104 88C160 88 196 146 236 146" marker-end="url(#ah-bad2)"/>
+              <text x="200" y="62" text-anchor="middle" class="t-tag">forged deauthentication</text>
+              <text x="200" y="76" text-anchor="middle" class="t-tag">frame</text>
+            </g>
+            <g class="g-good">
+              <path class="shield" d="M262 128l13 5v8c0 9-6.5 14.5-13 17-6.5-2.5-13-8-13-17v-8z"/>
+              <text x="262" y="171" text-anchor="middle" class="t-tag">dropped</text>
+            </g>
+          </svg>
+          <h3>Clients stay connected</h3>
+          <p>The forged frames were dropped, which is the expected result. Management frames are protected on this network.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== Install ============================== -->
+  <section class="section section-line" id="install" aria-labelledby="install-title">
+    <div class="wrap split">
+      <div class="split-intro reveal">
+        <h2 class="h2" id="install-title">Install</h2>
+        <p class="section-lede">air runs on Linux only. You need Python 3.9 or newer and a wireless adapter that supports monitor mode, for example an Atheros AR9271, a Ralink RT3070 or a Realtek RTL8812AU.</p>
+        <p>The installer uses <code>apt</code>, <code>pacman</code> or <code>dnf</code> depending on your distribution, creates a Python virtual environment and installs Scapy. It covers Debian, Ubuntu, Kali, Parrot, Linux Mint, Pop!_OS, Arch, Manjaro, EndeavourOS, Fedora, RHEL, CentOS, Rocky Linux and AlmaLinux.</p>
+        <p>Always run air with <code>sudo</code>. It needs root to change the adapter's mode.</p>
+        <h3 class="h3">Requirements</h3>
+        <ul class="reqs">
+          <li>Python 3.9 or newer</li>
+          <li>Scapy 2.5 or newer. The installer adds it.</li>
+          <li><code>iw</code> and <code>ip</code>, for changing the adapter's mode and channel</li>
+          <li><code>airmon-ng</code> from the aircrack-ng suite. Optional, but recommended.</li>
+          <li>A wireless adapter with a monitor-mode driver</li>
+        </ul>
+      </div>
+
+      <div class="install-body reveal">
+        <div class="code-card">
+          <div class="code-step">
+            <div class="code-head">
+              <span class="code-title">Clone the repository</span>
+              <button class="copy" type="button" data-copy="c1" aria-label="Copy the clone command">
+                <svg class="icon icon-copy" aria-hidden="true"><use href="#i-copy"/></svg>
+                <svg class="icon icon-check" aria-hidden="true"><use href="#i-check"/></svg>
+                <span>Copy</span>
+              </button>
+            </div>
+            <pre class="code-body" id="c1" data-copy-text="git clone https://github.com/Inpriv/labs
+cd labs/tools/air"><span class="p">$</span> git clone https://github.com/Inpriv/labs
+<span class="p">$</span> cd labs/tools/air</pre>
+          </div>
+          <div class="code-step">
+            <div class="code-head">
+              <span class="code-title">Run the installer</span>
+              <button class="copy" type="button" data-copy="c2" aria-label="Copy the install command">
+                <svg class="icon icon-copy" aria-hidden="true"><use href="#i-copy"/></svg>
+                <svg class="icon icon-check" aria-hidden="true"><use href="#i-check"/></svg>
+                <span>Copy</span>
+              </button>
+            </div>
+            <pre class="code-body" id="c2" data-copy-text="sudo ./install.sh"><span class="p">$</span> sudo ./install.sh</pre>
+          </div>
+          <div class="code-step">
+            <div class="code-head">
+              <span class="code-title">Check that your adapter is detected</span>
+              <button class="copy" type="button" data-copy="c3" aria-label="Copy the command that lists adapters">
+                <svg class="icon icon-copy" aria-hidden="true"><use href="#i-copy"/></svg>
+                <svg class="icon icon-check" aria-hidden="true"><use href="#i-check"/></svg>
+                <span>Copy</span>
+              </button>
+            </div>
+            <pre class="code-body" id="c3" data-copy-text="sudo python air.py --list"><span class="p">$</span> sudo python air.py --list</pre>
+          </div>
+        </div>
+        <p class="fine">On macOS and Windows, air stops with an error message, because monitor mode is not available there.</p>
+      </div>
+    </div>
+
+    <!-- Command builder lives in the Usage section below. -->
+  </section>
+
+  <!-- ============================== Usage ============================== -->
+  <section class="section section-line" id="usage" aria-labelledby="usage-title">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <h2 class="h2" id="usage-title">Usage</h2>
+        <p class="section-lede">You can let air guide you through an audit, or give it the target in advance and skip the menus.</p>
+      </header>
+
+      <div class="usage-grid">
+        <div class="usage-example reveal">
+          <div class="code-card">
+            <div class="code-head">
+              <span class="code-title">Interactive</span>
+              <button class="copy" type="button" data-copy="u1" aria-label="Copy the interactive command">
+                <svg class="icon icon-copy" aria-hidden="true"><use href="#i-copy"/></svg>
+                <svg class="icon icon-check" aria-hidden="true"><use href="#i-check"/></svg>
+                <span>Copy</span>
+              </button>
+            </div>
+            <pre class="code-body" id="u1" data-copy-text="sudo python air.py -i wlan0"><span class="p">$</span> sudo python air.py -i wlan0</pre>
+          </div>
+          <p>Follow the prompts. Type <code>q</code> at the access point list to scan again.</p>
+        </div>
+        <div class="usage-example reveal">
+          <div class="code-card">
+            <div class="code-head">
+              <span class="code-title">Non-interactive</span>
+              <button class="copy" type="button" data-copy="u2" aria-label="Copy the non-interactive command">
+                <svg class="icon icon-copy" aria-hidden="true"><use href="#i-copy"/></svg>
+                <svg class="icon icon-check" aria-hidden="true"><use href="#i-check"/></svg>
+                <span>Copy</span>
+              </button>
+            </div>
+            <pre class="code-body" id="u2" data-copy-text="sudo python air.py -i wlan0 \
+    --bssid AA:BB:CC:DD:EE:FF \
+    --client 11:22:33:44:55:66 \
+    --reason 7 --interval 0.05 --disassoc"><span class="p">$</span> sudo python air.py -i wlan0 \
+    --bssid AA:BB:CC:DD:EE:FF \
+    --client 11:22:33:44:55:66 \
+    --reason 7 --interval 0.05 --disassoc</pre>
+          </div>
+          <p><code>--client</code> defaults to <code>ff:ff:ff:ff:ff:ff</code>, which targets every client on the access point. Add <code>--no-monitor</code> if the adapter is already in monitor mode.</p>
+        </div>
+      </div>
+
+      <div class="builder reveal" id="builder" aria-labelledby="builder-title">
+        <div class="builder-intro">
+          <h3 class="h3" id="builder-title">Build a command</h3>
+          <p>Select the options you need, then copy the result.</p>
+        </div>
+        <form class="builder-form" id="builder-form" autocomplete="off" novalidate>
+          <fieldset class="field field-wide">
+            <legend class="field-label">Mode</legend>
+            <div class="seg">
+              <label><input type="radio" name="mode" value="interactive" checked><span>Interactive</span></label>
+              <label><input type="radio" name="mode" value="noninteractive"><span>Non-interactive</span></label>
+            </div>
+          </fieldset>
+          <label class="field">
+            <span class="field-label">Interface</span>
+            <input class="input mono" name="iface" value="wlan0" spellcheck="false" autocapitalize="off">
+          </label>
+          <label class="field">
+            <span class="field-label">Reason code</span>
+            <select class="input mono" name="reason">
+              <option value="1">1, unspecified</option>
+              <option value="4">4, inactivity</option>
+              <option value="5">5, access point overload</option>
+              <option value="7" selected>7, nonassociated station</option>
+              <option value="8">8, station is leaving</option>
+            </select>
+          </label>
+          <div class="field-targets" id="builder-targets" hidden>
+            <label class="field">
+              <span class="field-label">Access point BSSID</span>
+              <input class="input mono" name="bssid" value="AC:86:74:1E:09:5D" spellcheck="false" autocapitalize="off">
+            </label>
+            <label class="field">
+              <span class="field-label">Client MAC address</span>
+              <input class="input mono" name="client" value="3C:22:FB:7A:91:C4" spellcheck="false" autocapitalize="off" disabled>
+            </label>
+            <label class="check">
+              <input type="checkbox" name="broadcast" checked>
+              <span>Target every client on the access point</span>
+            </label>
+          </div>
+          <label class="field">
+            <span class="field-label">Interval between frames, in seconds</span>
+            <input class="input mono" name="interval" value="0.1" inputmode="decimal">
+          </label>
+          <fieldset class="field">
+            <legend class="field-label">Switches</legend>
+            <div class="checks">
+              <label class="check"><input type="checkbox" name="disassoc"><span>Also send disassociation frames</span></label>
+              <label class="check"><input type="checkbox" name="nomonitor"><span>Skip the switch to monitor mode</span></label>
+              <label class="check"><input type="checkbox" name="quiet"><span>Hide the spinners</span></label>
+            </div>
+          </fieldset>
+          <details class="more">
+            <summary>Timing and logging</summary>
+            <div class="more-grid">
+              <label class="field"><span class="field-label">Access point scan, seconds</span><input class="input mono" name="scantime" value="20" inputmode="decimal"></label>
+              <label class="field"><span class="field-label">Client scan, seconds</span><input class="input mono" name="clienttime" value="15" inputmode="decimal"></label>
+              <label class="field"><span class="field-label">Log level</span>
+                <select class="input mono" name="loglevel">
+                  <option>DEBUG</option><option selected>INFO</option><option>WARNING</option><option>ERROR</option>
+                </select>
+              </label>
+            </div>
+          </details>
+        </form>
+        <div class="builder-out">
+          <div class="term term-cmd">
+            <div class="term-bar">
+              <span class="term-title">Command</span>
+              <button class="copy copy-on-dark" type="button" data-copy="builder-cmd" aria-label="Copy the command">
+                <svg class="icon icon-copy" aria-hidden="true"><use href="#i-copy"/></svg>
+                <svg class="icon icon-check" aria-hidden="true"><use href="#i-check"/></svg>
+                <span>Copy</span>
+              </button>
+            </div>
+            <pre class="term-body" id="builder-cmd"></pre>
+          </div>
+          <p class="builder-summary" id="builder-summary" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== Options ============================== -->
+  <section class="section section-line" id="options" aria-labelledby="options-title">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <h2 class="h2" id="options-title">Options</h2>
+        <p class="section-lede">Run <code>python air.py --help</code> to see this list in the terminal.</p>
+      </header>
+
+      <div class="ref-grid">
+        <div class="reveal">
+          <table class="tbl">
+            <thead><tr><th scope="col">Option</th><th scope="col">Description</th><th scope="col" class="num">Default</th></tr></thead>
+            <tbody>
+              <tr><td><code>-i, --iface</code></td><td>Wireless interface to use, for example <code>wlan0</code></td><td class="num">ask</td></tr>
+              <tr><td><code>--bssid</code></td><td>Access point to target. Skips the access point list</td><td class="num">none</td></tr>
+              <tr><td><code>--client</code></td><td>MAC address of the client to deauthenticate</td><td class="num">broadcast</td></tr>
+              <tr><td><code>--scan-time</code></td><td>Seconds to listen for access points</td><td class="num">20</td></tr>
+              <tr><td><code>--client-time</code></td><td>Seconds to watch for clients</td><td class="num">15</td></tr>
+              <tr><td><code>--interval</code></td><td>Seconds between frames</td><td class="num">0.1</td></tr>
+              <tr><td><code>--reason</code></td><td>Reason code sent in each frame. See the table below</td><td class="num">7</td></tr>
+              <tr><td><code>--disassoc</code></td><td>Also send disassociation frames</td><td class="num">off</td></tr>
+              <tr><td><code>--no-monitor</code></td><td>Assume the adapter is already in monitor mode</td><td class="num">off</td></tr>
+              <tr><td><code>--quiet</code></td><td>Hide the spinners</td><td class="num">off</td></tr>
+              <tr><td><code>--log-level</code></td><td><code>DEBUG</code>, <code>INFO</code>, <code>WARNING</code> or <code>ERROR</code></td><td class="num">INFO</td></tr>
+              <tr><td><code>--list</code></td><td>List wireless interfaces and exit</td><td class="num">none</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="reveal">
+          <h3 class="h3">Reason codes</h3>
+          <table class="tbl">
+            <thead><tr><th scope="col">Code</th><th scope="col">Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>1</code></td><td>Unspecified</td></tr>
+              <tr><td><code>4</code></td><td>Disassociated because of inactivity</td></tr>
+              <tr><td><code>5</code></td><td>The access point cannot support any more stations</td></tr>
+              <tr><td><code>7</code></td><td>Class 3 frame received from a station that is not associated. This is the default.</td></tr>
+              <tr><td><code>8</code></td><td>Disassociated because the station is leaving</td></tr>
+            </tbody>
+          </table>
+          <p class="fine">Reason code 7 is the default and works against most access points. Some access points with PMF reject frames that use a reason code they do not recognize.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-row">
+    <div>
+      <a class="brand brand-invert" href="#top" aria-label="air, back to top">
+          <span class="brand-name">air</span>
+      </a>
+      <p class="footer-tag">Version 0.1.0. Released under the MIT License.</p>
+    </div>
+    <nav class="footer-links" aria-label="Project links">
+      <a href="https://github.com/Inpriv/labs/tree/main/tools/air">Source code</a>
+      <a href="https://github.com/Inpriv/labs/blob/main/tools/air/README.md">README</a>
+      <a href="https://github.com/Inpriv/labs/blob/main/tools/air/LICENSE">License</a>
+      <a href="https://inpriv.xyz">Inpriv</a>
+    </nav>
+  </div>
+  <div class="wrap">
+    <p class="footer-fine">Provided for educational and authorized security testing purposes only. The authors disclaim all responsibility for misuse. © 2026 Inpriv.</p>
+  </div>
+</footer>
+
+<script src="app.js" defer></script>
+</body>
+</html>

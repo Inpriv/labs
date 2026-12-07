@@ -2,7 +2,7 @@
 
 Experimental privacy & security tools. Public, open source, by [Inpriv](https://github.com/Inpriv).
 
-Landing page: [labs.inpriv.xyz](https://labs.inpriv.xyz)
+Sites: [labs.inpriv.xyz](https://labs.inpriv.xyz) · [air.inpriv.xyz](https://air.inpriv.xyz)
 
 ## Layout
 
@@ -11,6 +11,7 @@ labs/
 ├── worker/                 Cloudflare Worker for labs.inpriv.xyz (Wrangler)
 └── tools/
     ├── air/                Wi-Fi 802.11 frame injector & PMF/WPA3 auditor
+    │   └── site/           air.inpriv.xyz (Cloudflare Worker + static assets)
     └── trns/               Terminal translator. Interactive REPL + one-shot
                             mode, talks to Google's free endpoint. Pure
                             stdlib, no API key, no pip deps. Linux / macOS /

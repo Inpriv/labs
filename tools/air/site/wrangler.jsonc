@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "air-site",
+  "compatibility_date": "2026-12-07",
+  "assets": {
+    "directory": "./public"
+  },
+  "routes": [
+    {
+      "pattern": "air.inpriv.xyz",
+      "custom_domain": true
+    }
+  ]
+}

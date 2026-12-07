@@ -9,6 +9,8 @@
    Wi-Fi PMF / WPA3 resilience auditor   v0.1.0
 ```
 
+**Website:** [air.inpriv.xyz](https://air.inpriv.xyz) — walkthrough, live terminal demo, and a command builder.
+
 Interactive Python CLI that automates the full deauthentication test workflow:
 interface management, AP & client discovery, and continuous frame injection,
 with graceful restoration on exit.
@@ -71,8 +73,8 @@ error message.
 ## Installation
 
 ```bash
-git clone https://github.com/Inpriv/air.git
-cd air
+git clone https://github.com/Inpriv/labs.git
+cd labs/tools/air
 sudo ./install.sh                # installs iw + airmon-ng + scapy
 source .venv/bin/activate
 sudo python air.py --list        # confirm your adapter is detected
@@ -146,6 +148,18 @@ Overrides win over Scapy's database.
   AP's channel before looping.
 - **Disassoc vs deauth** — pass `--disassoc` to emit both each tick; some
   APs/clients respond faster to `Dot11Disas`.
+
+## Website
+
+[air.inpriv.xyz](https://air.inpriv.xyz) is the project page: the same workflow
+as a step-by-step walkthrough, with a replay of a sample session and a command
+builder. The source is in [`site/`](site/) and deploys as a Cloudflare Worker
+with static assets:
+
+```bash
+cd tools/air/site
+npx wrangler deploy
+```
 
 ## License & legal
 
